@@ -1,8 +1,10 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#059669">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Buku Kas">
@@ -10,153 +12,370 @@
     <link rel="apple-touch-icon" href="./icon-192.png">
     <title>Buku Kas Sederhana - Pencatatan Penjualan & Pengeluaran</title>
     <style>
-<!-- ... existing code ... -->
-            <div class="header-actions">
-                <button type="button" id="btnInstallApp" onclick="installPwaApp()" class="btn btn-primary hidden">Instal Aplikasi</button>
-                <button type="button" onclick="exportCSV()" class="btn btn-soft-emerald">Export CSV</button>
-                <button type="button" onclick="window.print()" class="btn btn-dark">Cetak</button>
-            </div>
-        </div>
-    </header>
-<!-- ... existing code ... -->
-                    <p id="sheetsStatus" class="status-text">Mode lokal aktif (localStorage). Isi URL jika ingin sinkron ke Google Sheets.</p>
-                </div>
-            </details>
-        </section>
-
-        <!-- Panduan & Unduh/Salin File PWA (manifest.json & sw.js) -->
-        <section class="card">
-            <details class="sheets-panel">
-                <summary>
-                    <span>Panduan &amp; File PWA (manifest.json &amp; sw.js)</span>
-                    <span style="font-size:0.75rem;color:#64748b;">Klik untuk buka</span>
-                </summary>
-                <div class="sheets-body">
-                    <p class="status-text">
-                        Agar opsi <strong>Instal Aplikasi</strong> muncul di Android/HTTPS, letakkan <code>index.html</code>, <code>manifest.json</code>, <code>sw.js</code>, serta <code>icon-192.png</code> dan <code>icon-512.png</code> di folder yang sama saat upload ke GitHub Pages atau Netlify.
-                    </p>
-                    <div class="sheets-actions">
-                        <button type="button" onclick="downloadPwaFile('manifest.json', PWA_MANIFEST_TEXT)" class="btn btn-outline">Unduh manifest.json</button>
-                        <button type="button" onclick="copyPwaFile('manifest.json', PWA_MANIFEST_TEXT)" class="btn btn-outline">Salin manifest.json</button>
-                        <button type="button" onclick="downloadPwaFile('sw.js', PWA_SW_TEXT)" class="btn btn-soft-emerald">Unduh sw.js</button>
-                        <button type="button" onclick="copyPwaFile('sw.js', PWA_SW_TEXT)" class="btn btn-soft-emerald">Salin sw.js</button>
-                    </div>
-                </div>
-            </details>
-        </section>
-    </main>
-<!-- ... existing code ... -->
-    <script>
-        const STORAGE_KEY = 'buku_kas_sederhana_data_v2';
-        const GAS_URL_KEY = 'buku_kas_gas_url_v1';
-
-        const PWA_MANIFEST_TEXT = JSON.stringify({
-            name: 'Buku Kas Harian',
-            short_name: 'Buku Kas',
-            start_url: './index.html',
-            scope: './',
-            display: 'standalone',
-            background_color: '#f8fafc',
-            theme_color: '#059669',
-            icons: [
-                { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-                { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }
-            ]
-        }, null, 2);
-
-        const PWA_SW_TEXT = `const CACHE_NAME = 'buku-kas-pwa-v1';
-const ASSETS = ['./', './index.html', './manifest.json'];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
-  );
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
-  );
-});
-`;
-
-        let deferredPrompt = null;
-
-        function registerPwaServiceWorker() {
-            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
-            }
+        :root {
+            --emerald-600: #059669;
+            --emerald-700: #047857;
+            --emerald-50: #ecfdf5;
+            --emerald-100: #d1fae5;
+            --rose-600: #e11d48;
+            --rose-50: #fff1f2;
+            --slate-900: #0f172a;
+            --slate-800: #1e293b;
+            --slate-600: #475569;
+            --slate-500: #64748b;
+            --slate-200: #e2e8f0;
+            --slate-100: #f1f5f9;
+            --slate-50: #f8fafc;
+            --white: #ffffff;
         }
 
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-            const btn = document.getElementById('btnInstallApp');
-            if (btn) btn.classList.remove('hidden');
-        });
-
-        async function installPwaApp() {
-            if (!deferredPrompt) return;
-            deferredPrompt.prompt();
-            await deferredPrompt.userChoice;
-            deferredPrompt = null;
-            const btn = document.getElementById('btnInstallApp');
-            if (btn) btn.classList.add('hidden');
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
 
-        window.addEventListener('appinstalled', () => {
-            deferredPrompt = null;
-            const btn = document.getElementById('btnInstallApp');
-            if (btn) btn.classList.add('hidden');
-            showToast('Aplikasi Buku Kas terinstal.', 'success');
-        });
-
-        function downloadPwaFile(filename, content) {
-            const blob = new Blob([content], { type: 'application/octet-stream;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = filename;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
-            showToast(`${filename} berhasil diunduh.`, 'success');
+        body {
+            background-color: var(--slate-50);
+            color: var(--slate-800);
+            line-height: 1.5;
+            padding-bottom: 3rem;
         }
 
-        function copyPwaFile(filename, content) {
-            const ta = document.createElement('textarea');
-            ta.value = content;
-            ta.setAttribute('readonly', '');
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                document.execCommand('copy');
-                showToast(`${filename} disalin ke clipboard.`, 'success');
-            } catch (err) {
-                showToast(`Gagal menyalin ${filename}.`, 'error');
-            }
-            document.body.removeChild(ta);
+        .hidden {
+            display: none !important;
         }
 
-        let transactions = [];
-        let API_URL = localStorage.getItem(GAS_URL_KEY) || '';
+        /* Header */
+        header {
+            background-color: var(--white);
+            border-bottom: 1px solid var(--slate-200);
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            registerPwaServiceWorker();
-            setTodayDate();
-            document.getElementById('gasUrlInput').value = API_URL;
-<!-- ... existing code ... -->
+        .header-container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .header-title h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--slate-900);
+        }
+
+        .header-title p {
+            font-size: 0.8rem;
+            color: var(--slate-500);
+        }
+
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.5rem 0.9rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 0.5rem;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background-color: var(--emerald-600);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--emerald-700);
+        }
+
+        .btn-soft-emerald {
+            background-color: var(--emerald-50);
+            color: var(--emerald-700);
+            border-color: var(--emerald-100);
+        }
+
+        .btn-soft-emerald:hover {
+            background-color: var(--emerald-100);
+        }
+
+        .btn-dark {
+            background-color: var(--slate-800);
+            color: var(--white);
+        }
+
+        .btn-dark:hover {
+            background-color: var(--slate-900);
+        }
+
+        .btn-outline {
+            background-color: var(--white);
+            color: var(--slate-800);
+            border-color: var(--slate-200);
+        }
+
+        .btn-outline:hover {
+            background-color: var(--slate-100);
+        }
+
+        .btn-danger-sm {
+            background-color: var(--rose-50);
+            color: var(--rose-600);
+            padding: 0.3rem 0.6rem;
+            font-size: 0.75rem;
+            border-radius: 0.375rem;
+        }
+
+        .btn-danger-sm:hover {
+            background-color: #ffe4e6;
+        }
+
+        /* Main Layout */
+        main {
+            max-width: 960px;
+            margin: 1.25rem auto;
+            padding: 0 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        /* Summary Cards */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+        }
+
+        .summary-card {
+            background: var(--white);
+            border: 1px solid var(--slate-200);
+            border-radius: 0.75rem;
+            padding: 1rem 1.25rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+        }
+
+        .summary-card span {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--slate-500);
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+
+        .summary-card strong {
+            display: block;
+            font-size: 1.4rem;
+            margin-top: 0.35rem;
+            font-weight: 700;
+        }
+
+        .text-emerald { color: var(--emerald-600); }
+        .text-rose { color: var(--rose-600); }
+        .text-slate { color: var(--slate-900); }
+
+        /* General Card */
+        .card {
+            background: var(--white);
+            border: 1px solid var(--slate-200);
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--slate-900);
+            margin-bottom: 1rem;
+        }
+
+        /* Form Grid */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 0.85rem;
+            align-items: end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .form-group label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--slate-600);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.55rem 0.75rem;
+            font-size: 0.9rem;
+            border: 1px solid var(--slate-200);
+            border-radius: 0.5rem;
+            background-color: var(--white);
+            color: var(--slate-900);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--emerald-600);
+            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+        }
+
+        /* Filter & Table */
+        .table-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+
+        th, td {
+            padding: 0.75rem 0.65rem;
+            text-align: left;
+            border-bottom: 1px solid var(--slate-100);
+        }
+
+        th {
+            background-color: var(--slate-50);
+            color: var(--slate-600);
+            font-weight: 600;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.55rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 9999px;
+        }
+
+        .badge-in {
+            background-color: var(--emerald-50);
+            color: var(--emerald-700);
+        }
+
+        .badge-out {
+            background-color: var(--rose-50);
+            color: var(--rose-600);
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: var(--slate-500);
+            font-size: 0.9rem;
+        }
+
+        /* Collapsible Panels (Sheets & PWA) */
+        .sheets-panel summary {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--slate-800);
+            list-style: none;
+        }
+
+        .sheets-panel summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .sheets-body {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--slate-100);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .sheets-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .status-text {
+            font-size: 0.82rem;
+            color: var(--slate-600);
+        }
+
+        /* Toast Notification */
+        #toast {
+            position: fixed;
+            bottom: 1.25rem;
+            right: 1.25rem;
+            background-color: var(--slate-900);
+            color: var(--white);
+            padding: 0.75rem 1.1rem;
+            border-radius: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        #toast.show {
+            opacity: 1;
+        }
+
+        @media print {
+            header .header-actions,
