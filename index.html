@@ -61,15 +61,21 @@
             min-width: 0;
         }
         .brand-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 12px;
-            background: #059669;
-            color: #ffffff;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;       /* Membuat wadah menjadi lingkaran penuh */
+            background: #ffffff;      /* Latar putih agar menyatu dengan logo */
             display: flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
+            overflow: hidden;         /* Memotong bagian luar lingkaran */
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); /* Bayangan tipis agar rapi */
+        }
+        .brand-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;        /* Memastikan logo pas memenuhi lingkaran */
         }
         .brand-title {
             margin: 0;
@@ -436,8 +442,8 @@
             <div class="brand">
                 <div class="brand-icon" aria-hidden="true">Rp</div>
                 <div>
-                    <h1 class="brand-title">Buku Kas Sederhana</h1>
-                    <p class="brand-sub">Offline-ready • Konsisten di HP &amp; browser</p>
+                    <h1 class="brand-title">Buku Kas Kedai THR</h1>
+                    <p class="brand-sub">Online-ready • Konsisten di HP &amp; browser</p>
                 </div>
             </div>
             <div class="header-actions">
