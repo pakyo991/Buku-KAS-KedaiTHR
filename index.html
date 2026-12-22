@@ -1,0 +1,162 @@
+<!-- ... existing code ... -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#059669">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Buku Kas">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <title>Buku Kas Sederhana - Pencatatan Penjualan & Pengeluaran</title>
+    <style>
+<!-- ... existing code ... -->
+            <div class="header-actions">
+                <button type="button" id="btnInstallApp" onclick="installPwaApp()" class="btn btn-primary hidden">Instal Aplikasi</button>
+                <button type="button" onclick="exportCSV()" class="btn btn-soft-emerald">Export CSV</button>
+                <button type="button" onclick="window.print()" class="btn btn-dark">Cetak</button>
+            </div>
+        </div>
+    </header>
+<!-- ... existing code ... -->
+                    <p id="sheetsStatus" class="status-text">Mode lokal aktif (localStorage). Isi URL jika ingin sinkron ke Google Sheets.</p>
+                </div>
+            </details>
+        </section>
+
+        <!-- Panduan & Unduh/Salin File PWA (manifest.json & sw.js) -->
+        <section class="card">
+            <details class="sheets-panel">
+                <summary>
+                    <span>Panduan &amp; File PWA (manifest.json &amp; sw.js)</span>
+                    <span style="font-size:0.75rem;color:#64748b;">Klik untuk buka</span>
+                </summary>
+                <div class="sheets-body">
+                    <p class="status-text">
+                        Agar opsi <strong>Instal Aplikasi</strong> muncul di Android/HTTPS, letakkan <code>index.html</code>, <code>manifest.json</code>, <code>sw.js</code>, serta <code>icon-192.png</code> dan <code>icon-512.png</code> di folder yang sama saat upload ke GitHub Pages atau Netlify.
+                    </p>
+                    <div class="sheets-actions">
+                        <button type="button" onclick="downloadPwaFile('manifest.json', PWA_MANIFEST_TEXT)" class="btn btn-outline">Unduh manifest.json</button>
+                        <button type="button" onclick="copyPwaFile('manifest.json', PWA_MANIFEST_TEXT)" class="btn btn-outline">Salin manifest.json</button>
+                        <button type="button" onclick="downloadPwaFile('sw.js', PWA_SW_TEXT)" class="btn btn-soft-emerald">Unduh sw.js</button>
+                        <button type="button" onclick="copyPwaFile('sw.js', PWA_SW_TEXT)" class="btn btn-soft-emerald">Salin sw.js</button>
+                    </div>
+                </div>
+            </details>
+        </section>
+    </main>
+<!-- ... existing code ... -->
+    <script>
+        const STORAGE_KEY = 'buku_kas_sederhana_data_v2';
+        const GAS_URL_KEY = 'buku_kas_gas_url_v1';
+
+        const PWA_MANIFEST_TEXT = JSON.stringify({
+            name: 'Buku Kas Harian',
+            short_name: 'Buku Kas',
+            start_url: './index.html',
+            scope: './',
+            display: 'standalone',
+            background_color: '#f8fafc',
+            theme_color: '#059669',
+            icons: [
+                { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+                { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }
+            ]
+        }, null, 2);
+
+        const PWA_SW_TEXT = `const CACHE_NAME = 'buku-kas-pwa-v1';
+const ASSETS = ['./', './index.html', './manifest.json'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches.match(event.request).then((cached) => cached || fetch(event.request))
+  );
+});
+`;
+
+        let deferredPrompt = null;
+
+        function registerPwaServiceWorker() {
+            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const btn = document.getElementById('btnInstallApp');
+            if (btn) btn.classList.remove('hidden');
+        });
+
+        async function installPwaApp() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            const btn = document.getElementById('btnInstallApp');
+            if (btn) btn.classList.add('hidden');
+        }
+
+        window.addEventListener('appinstalled', () => {
+            deferredPrompt = null;
+            const btn = document.getElementById('btnInstallApp');
+            if (btn) btn.classList.add('hidden');
+            showToast('Aplikasi Buku Kas terinstal.', 'success');
+        });
+
+        function downloadPwaFile(filename, content) {
+            const blob = new Blob([content], { type: 'application/octet-stream;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast(`${filename} berhasil diunduh.`, 'success');
+        }
+
+        function copyPwaFile(filename, content) {
+            const ta = document.createElement('textarea');
+            ta.value = content;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(`${filename} disalin ke clipboard.`, 'success');
+            } catch (err) {
+                showToast(`Gagal menyalin ${filename}.`, 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        let transactions = [];
+        let API_URL = localStorage.getItem(GAS_URL_KEY) || '';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            registerPwaServiceWorker();
+            setTodayDate();
+            document.getElementById('gasUrlInput').value = API_URL;
+<!-- ... existing code ... -->
